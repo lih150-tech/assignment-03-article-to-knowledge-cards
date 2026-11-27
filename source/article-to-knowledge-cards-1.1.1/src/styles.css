@@ -1,0 +1,1450 @@
+/**
+ * styles.css — 瑞士极简视觉系统
+ *
+ * 目标：像一间安静的瑞士水疗馆——近黑的暖中性底、单一强调色、克制的留白、
+ * 精确的间距节奏。信息层级靠「字重、间距、发丝分隔线」建立，不靠颜色。
+ *
+ * 三条铁律，改动前请先想清楚：
+ *   1. 颜色预算：中性色阶 + 一个强调色 + 一个仅用于破坏性操作的陶土色。
+ *      任何新增颜色都要先问「能不能用字重或留白表达」——能就别加。
+ *   2. 间距只用 4px 网格（--s-1 到 --s-16）。组件之间的呼吸感来自节奏一致，
+ *      不是来自「随便多留一点」。
+ *   3. 文字对比度 ≥ 4.5:1（WCAG AA）。弱文本（--text-3）只能用于非关键信息，
+ *      标签与正文不能共用一档灰。
+ *
+ * 刻意不做的事（上一版都做了，这版全部砍掉）：
+ *   - 不做环境光斑、不做颗粒噪点、不做辉光扫过、不做渐变高光描边
+ *   - 不用彩色药丸表达状态，状态用「文字 + 图标 + 极轻的中性底」表达
+ *   - 不用胶囊形圆角堆砌，控件圆角收敛到 6/8/12 三档
+ */
+
+/* ============================================================
+   1. 设计令牌
+   ============================================================ */
+
+:root {
+  color-scheme: dark light;
+
+  /* —— 中性色阶（暖调：比纯黑柔和，比冷灰有温度）—— */
+  --ink-950: #0c0c0d; /* 页面底 */
+  --ink-900: #111112; /* 面板 */
+  --ink-850: #161617; /* 卡片 */
+  --ink-800: #1c1c1e; /* 抬升面：输入框、选中分段 */
+  --ink-750: #242427; /* 按下 / 悬停 */
+
+  /* 发丝线：层级靠它，不靠阴影 */
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-3: rgba(255, 255, 255, 0.2);
+
+  /* 文字三档 */
+  --text: #f0efec; /* 标题与核心内容 */
+  --text-2: rgba(240, 239, 236, 0.66); /* 正文 */
+  --text-3: rgba(240, 239, 236, 0.42); /* 标签与辅助信息 */
+
+  /* 强调色：只用在「当前选中」「可交互焦点」「关键数字」三处 */
+  --accent: #6d8bff;
+  --accent-soft: rgba(109, 139, 255, 0.14);
+  --accent-line: rgba(109, 139, 255, 0.38);
+
+  /* 破坏性操作专用 */
+  --clay: #c4614e;
+  --clay-soft: rgba(196, 97, 78, 0.12);
+
+  /* 4px 网格：间距只从这里取 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+
+  /* 圆角三档，收敛而非铺开 */
+  --r-1: 6px;
+  --r-2: 8px;
+  --r-3: 12px;
+
+  /* 唯一的阴影：只给浮层（toast / 菜单），贴在纸面上的东西不要阴影 */
+  --lift: 0 16px 40px -16px rgba(0, 0, 0, 0.8);
+
+  /* 动效：克制、短、只碰 transform 与 opacity */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-1: 120ms;
+  --t-2: 200ms;
+  --t-3: 320ms;
+
+  --tap: 36px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --ink-950: #f7f6f3;
+    --ink-900: #ffffff;
+    --ink-850: #ffffff;
+    --ink-800: #f2f1ee;
+    --ink-750: #e8e7e3;
+
+    --line: rgba(20, 20, 22, 0.09);
+    --line-2: rgba(20, 20, 22, 0.15);
+    --line-3: rgba(20, 20, 22, 0.26);
+
+    --text: #141416;
+    --text-2: rgba(20, 20, 22, 0.68);
+    --text-3: rgba(20, 20, 22, 0.46);
+
+    --accent: #2b4fd0;
+    --accent-soft: rgba(43, 79, 208, 0.09);
+    --accent-line: rgba(43, 79, 208, 0.3);
+
+    --clay: #a8442f;
+    --clay-soft: rgba(168, 68, 47, 0.08);
+
+    --lift: 0 16px 40px -20px rgba(20, 20, 22, 0.28);
+  }
+}
+
+/* ============================================================
+   2. 基础
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--ink-950);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+    "PingFang SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * 只保留一层极淡的顶部光照，模拟「光从上方落下」。
+ * 上一版是四团彩色光斑——那是装饰，不是设计。
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 50% -20%, rgba(255, 255, 255, 0.045), transparent 60%);
+}
+
+@media (prefers-color-scheme: light) {
+  body::before {
+    background: radial-gradient(120% 60% at 50% -20%, rgba(255, 255, 255, 0.9), transparent 60%);
+  }
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* 图标统一基线 */
+.icon {
+  flex: 0 0 auto;
+  display: block;
+  vertical-align: -0.14em;
+}
+
+/* ============================================================
+   3. 顶栏
+   ============================================================ */
+
+.masthead {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-6);
+  padding: 0 var(--s-6);
+  height: 60px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ink-950);
+}
+
+.masthead-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* 品牌标记：一枚实心小方块，克制、不发光 */
+.masthead h1::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.tagline {
+  margin: 0;
+  padding-left: var(--s-3);
+  border-left: 1px solid var(--line-2);
+  font-size: 12.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- 导航：分段控件，一个容器一个激活段 --- */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 30px;
+  padding: 0 var(--s-3);
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-3);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-1);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--t-2) var(--ease), background var(--t-2) var(--ease);
+}
+
+.tab:hover { color: var(--text-2); }
+
+.tab-ico {
+  display: inline-flex;
+  align-items: center;
+  color: currentColor;
+  opacity: 0.85;
+}
+
+.tab.is-active {
+  color: var(--text);
+  background: var(--ink-800);
+}
+
+.tab-badge {
+  min-width: 18px;
+  padding: 0 5px;
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-3);
+  background: var(--ink-750);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--t-2) var(--ease), background var(--t-2) var(--ease);
+}
+
+.tab.is-active .tab-badge { color: var(--text-2); background: var(--ink-750); }
+
+/* 到期数量是唯一需要「跳出来」的信息 */
+.tab .tab-badge.is-hot {
+  color: var(--ink-950);
+  background: var(--accent);
+}
+
+/* ============================================================
+   4. 工作区
+   ============================================================ */
+
+/*
+ * 注意层级：.workspace 是 flex 容器，.panel-view 才是真正的 grid 容器。
+ * 之前把 grid-template-columns 写在了网格项（.view-make）上，列定义完全不生效，
+ * 桌面端一直是单栏堆叠——这个坑要记住。
+ */
+.workspace {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panel-view {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+
+.panel-view[hidden] { display: none; }
+
+/* 生成页：左原文、右卡片。左栏宽度用 clamp 定死，不随窗口漂移 */
+.view-make { grid-template-columns: clamp(320px, 30%, 430px) 1fr; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.panel-input {
+  border-right: 1px solid var(--line);
+  background: var(--ink-900);
+}
+
+.panel-output { background: var(--ink-950); }
+
+.panel-view:not([hidden]) { animation: fadeUp var(--t-3) var(--ease) both; }
+
+.panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  height: 48px;
+  padding: 0 var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-3);
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.export-group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ============================================================
+   5.按钮
+   ============================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--tap);
+  padding: 0 var(--s-4);
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--t-2) var(--ease), background var(--t-2) var(--ease),
+    border-color var(--t-2) var(--ease), transform var(--t-1) var(--ease);
+}
+
+.btn-sm {
+  height: 28px;
+  padding: 0 var(--s-3);
+  font-size: 11.5px;
+  gap: 6px;
+}
+
+.btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--ink-800);
+  border-color: var(--line-3);
+}
+
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* 禁用态的主按钮不该还占着一块高对比实心——退回描边即可 */
+.btn-primary:disabled,
+.btn-primary.btn-sm:disabled {
+  color: var(--text-3);
+  background: transparent;
+  border-color: var(--line);
+  opacity: 1;
+}
+
+/* 主按钮：近白实心 + 深色文字。唯一的高对比实体，焦点自然落在它身上 */
+.btn-primary {
+  height: 40px;
+  padding: 0 var(--s-5);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-950);
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.btn-primary:hover:not(:disabled) {
+  color: var(--ink-950);
+  background: #fff;
+  border-color: #fff;
+}
+
+.btn-primary.btn-sm { height: 30px; padding: 0 var(--s-4); font-size: 12.5px; }
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--text-3);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--ink-800);
+  border-color: var(--line);
+}
+
+/* 破坏性操作默认保持中性，只在悬停时才亮出陶土色——
+   一排中性按钮里唯一的红点会显得廉价。 */
+.btn-ghost.is-danger { color: var(--text-3); }
+.btn-ghost.is-danger:hover:not(:disabled) {
+  color: var(--clay);
+  background: var(--clay-soft);
+  border-color: transparent;
+}
+
+/* ============================================================
+   6. 输入区
+   ============================================================ */
+
+.input-meta {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-6) 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.dot { color: var(--line-3); }
+
+.source-input {
+  flex: 1 1 auto;
+  width: 100%;
+  padding: var(--s-3) var(--s-6) var(--s-5);
+  font-family: "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas,
+    "Microsoft YaHei", monospace;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+}
+
+.source-input::placeholder { color: var(--text-3); }
+
+.generate-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  padding: var(--s-4) var(--s-6);
+  border-top: 1px solid var(--line);
+}
+
+/* 提示语独占一行：左栏只有 430px，和按钮并排会被挤成两行 */
+.generate-hint {
+  flex: 1 1 100%;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+  margin-top: var(--s-1);
+}
+
+.error-slot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-6);
+  font-size: 12.5px;
+  color: var(--clay);
+  background: var(--clay-soft);
+  border-top: 1px solid var(--line);
+  animation: fadeUp var(--t-3) var(--ease) both;
+}
+
+/* .error-slot 设了 display:flex，会盖掉 UA 的 [hidden]{display:none}，
+   于是空错误条一直挂在面板底部——必须显式盖回去。 */
+.error-slot[hidden] { display: none; }
+
+/* ============================================================
+   7. 输出区
+   ============================================================ */
+
+.deck-stats {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  height: 48px;
+  padding: 0 var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+
+.stat {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label { font-size: 12px; color: var(--text-3); }
+
+/*
+ * 内容列定宽居中：宽屏上摊开 1440px 的卡片是「网页」，
+ * 收成一条 860px 的阅读列才像「工具」。
+ */
+.deck {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--s-6) var(--s-6) var(--s-16);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-3) transparent;
+  overscroll-behavior: contain;
+}
+
+.deck > * {
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.deck::-webkit-scrollbar { width: 10px; }
+.deck::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 5px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.deck::-webkit-scrollbar-thumb:hover { background-color: var(--line-3); background-clip: content-box; }
+.deck::-webkit-scrollbar-track { background: transparent; }
+
+/* ============================================================
+   8. 卡片
+   ============================================================ */
+
+.card {
+  position: relative;
+  margin-bottom: var(--s-3);
+  padding: var(--s-5) var(--s-6);
+  background: var(--ink-850);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  transform: translateZ(0);
+  animation: fadeUp var(--t-3) var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 24ms);
+  transition: background var(--t-2) var(--ease), border-color var(--t-2) var(--ease);
+}
+
+.card:hover {
+  background: var(--ink-800);
+  border-color: var(--line-2);
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.card-no {
+  flex: 0 0 auto;
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.card-section {
+  flex: 0 0 auto;
+  max-width: 32%;
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-due {
+  flex: 0 0 auto;
+  margin-left: var(--s-2);
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   9. 字段
+   ============================================================ */
+
+.field { margin-bottom: var(--s-4); }
+.field:last-child { margin-bottom: 0; }
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+.field-head .field-label { margin-bottom: 0; }
+
+.field-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-3);
+  margin-bottom: var(--s-2);
+}
+
+.field-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.field-core .field-body { color: var(--text); }
+
+/* 徽章：中性小片 + 图标，不靠颜色区分 */
+.field-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+  background: var(--ink-800);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px var(--s-2);
+  white-space: nowrap;
+}
+
+.field-tag.is-gap {
+  color: var(--text-2);
+  background: var(--ink-800);
+  border-color: var(--line-2);
+}
+
+/* 口径提示：用左侧竖线 + 微底色，不用警告色 */
+.field-caveat {
+  padding: var(--s-3) var(--s-4);
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--line-3);
+  border-radius: var(--r-1);
+}
+.field-caveat .field-label { color: var(--text-2); }
+
+.field-example .field-body {
+  font-family: "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas,
+    "Microsoft YaHei", monospace;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.card-foot {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-foot .foot-right { margin-left: auto; }
+
+/* 状态：中性药丸，只有「已掌握」用强调色 */
+.status-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  line-height: 1.7;
+  padding: 1px var(--s-2);
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--text-3);
+  background: var(--ink-800);
+}
+
+.status-pill.st-mastered {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+/* 批次标题 */
+.batch-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin: var(--s-8) 0 var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+.batch-head:first-child { margin-top: 0; }
+
+.batch-no {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.batch-title { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+
+.batch-range {
+  margin-left: auto;
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   10. 空状态与提示
+   ============================================================ */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-16) var(--s-6);
+  color: var(--text-3);
+  text-align: center;
+}
+
+.empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--s-2);
+  color: var(--text-3);
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+}
+
+.empty-title { margin: 0; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.empty-sub { margin: 0; font-size: 12.5px; color: var(--text-3); line-height: 1.6; }
+
+.engine-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  margin-bottom: var(--s-4);
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+/* 质量报告：像一份可展开的说明，不是一块花哨的面板 */
+.quality {
+  margin-bottom: var(--s-4);
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.quality-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  list-style: none;
+  transition: background var(--t-2) var(--ease);
+}
+.quality-summary::-webkit-details-marker { display: none; }
+.quality-summary:hover { background: var(--ink-850); color: var(--text); }
+
+.quality-chevron {
+  color: var(--text-3);
+  transition: transform var(--t-2) var(--ease);
+}
+.quality[open] .quality-chevron { transform: rotate(180deg); }
+
+.quality-hint {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.quality-body {
+  padding: 0 var(--s-4) var(--s-4);
+  border-top: 1px solid var(--line);
+  animation: fadeUp var(--t-2) var(--ease) both;
+}
+
+.qr-block { padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+.qr-block:last-child { border-bottom: none; }
+.qr-foot { font-size: 11px; color: var(--text-3); }
+
+.qr-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: var(--s-2);
+}
+.qr-title span {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.qr-sum {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-3);
+  margin-bottom: var(--s-2);
+}
+
+.qr-sub summary {
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+  padding: var(--s-1) 0;
+  transition: color var(--t-1) var(--ease);
+}
+.qr-sub summary:hover { color: var(--text); }
+
+.qr-list {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-5);
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--text-3);
+}
+.qr-list li { margin-bottom: var(--s-1); }
+.qr-list-sub { margin-top: var(--s-1); opacity: 0.8; }
+
+.qr-sec {
+  display: inline-block;
+  font-size: 10.5px;
+  color: var(--text-3);
+  background: var(--ink-800);
+  border-radius: 3px;
+  padding: 0 6px;
+  margin-right: 6px;
+}
+
+.qr-more { font-size: 11.5px; color: var(--text-3); margin-top: var(--s-1); }
+
+/* ============================================================
+   11. 卡片库
+   ============================================================ */
+
+.lib-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-6);
+  border-bottom: 1px solid var(--line);
+  background: var(--ink-900);
+}
+
+.lib-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  /* 工具条内容与卡片列对齐，否则「通栏工具条 + 居中卡片」会显得两套版式 */
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.lib-toolbar-row .export-group { margin-left: auto; }
+
+.lib-search,
+.lib-select {
+  height: 32px;
+  padding: 0 var(--s-3);
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--ink-850);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  outline: none;
+  transition: border-color var(--t-2) var(--ease), background var(--t-2) var(--ease);
+}
+
+.lib-search { flex: 1 1 240px; min-width: 160px; }
+.lib-search::placeholder { color: var(--text-3); }
+.lib-search:focus, .lib-select:focus {
+  border-color: var(--accent-line);
+  background: var(--ink-800);
+}
+.lib-select { cursor: pointer; }
+.lib-select option { background: var(--ink-850); color: var(--text); }
+
+.lib-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 32px;
+  padding: 0 var(--s-3);
+  font-size: 12px;
+  color: var(--text-3);
+  background: var(--ink-850);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--t-2) var(--ease), border-color var(--t-2) var(--ease);
+}
+.lib-check:hover { color: var(--text-2); border-color: var(--line-2); }
+.lib-check input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+
+.lib-meta {
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.lib-tags { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-3); }
+
+.lib-tag {
+  font-size: 10.5px;
+  color: var(--text-3);
+  background: var(--ink-800);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px var(--s-2);
+}
+
+.lib-source-text {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  animation: fadeUp var(--t-2) var(--ease) both;
+}
+
+/* 行内编辑器 */
+.card-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  animation: fadeUp var(--t-2) var(--ease) both;
+}
+
+.ed-row { display: flex; flex-direction: column; gap: var(--s-2); }
+.ed-row > span {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-3);
+}
+
+.ed-row input,
+.ed-row textarea {
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  padding: var(--s-2) var(--s-3);
+  outline: none;
+  resize: vertical;
+  transition: border-color var(--t-2) var(--ease);
+}
+
+.ed-row input:focus,
+.ed-row textarea:focus { border-color: var(--accent-line); }
+
+.ed-actions { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.ed-hint { font-size: 11px; color: var(--text-3); }
+
+/* ============================================================
+   12. 复习
+   ============================================================ */
+
+.review-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.review-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  height: 48px;
+  padding: 0 var(--s-6);
+  border-bottom: 1px solid var(--line);
+}
+
+.review-count {
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-sub { font-size: 12px; color: var(--text-3); }
+.deck-review { padding-top: var(--s-8); }
+
+/* 复习是「读」不是「扫」：限制行长 */
+.review-card { max-width: 720px; }
+
+.review-front {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding-top: var(--s-2);
+}
+
+.review-back {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  animation: fadeUp var(--t-3) var(--ease) both;
+}
+
+.review-hint { font-size: 11.5px; color: var(--text-3); }
+
+.grade-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+
+/* 三档自评：不靠红黄绿区分，靠「描边 / 中性 / 强调」的权重梯度。
+   唯一用到强调色的是「想起来了」——正向选择理应是最显眼的那个。 */
+.grade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--s-3) var(--s-2);
+  font-family: inherit;
+  color: var(--text-2);
+  background: var(--ink-850);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  cursor: pointer;
+  transition: background var(--t-2) var(--ease), border-color var(--t-2) var(--ease),
+    color var(--t-2) var(--ease), transform var(--t-1) var(--ease);
+}
+
+.grade-label { font-size: 13px; font-weight: 500; }
+.grade-when { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.grade-btn:hover { border-color: var(--line-3); color: var(--text); background: var(--ink-800); }
+.grade-btn:active { transform: scale(0.99); }
+
+.grade-btn.is-again:hover { border-color: var(--clay); color: var(--clay); }
+.grade-btn.is-hard { border-color: var(--line-2); }
+.grade-btn.is-good {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.grade-btn.is-good .grade-when { color: var(--text-2); }
+.grade-btn.is-good:hover { border-color: var(--accent); color: var(--accent); }
+
+/* 完成态 */
+.review-done {
+  max-width: 460px;
+  margin: var(--s-16) auto;
+  text-align: center;
+  animation: fadeUp var(--t-3) var(--ease) both;
+}
+
+.review-done-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: var(--s-6);
+}
+
+.review-done-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}
+
+.review-done-grid > div {
+  padding: var(--s-4) var(--s-2);
+  background: var(--ink-850);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+
+.review-done-grid b {
+  display: block;
+  font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.review-done-grid span { font-size: 11px; color: var(--text-3); }
+.review-done-hint { font-size: 12.5px; color: var(--text-3); line-height: 1.7; }
+
+/* ============================================================
+   13. Toast
+   ============================================================ */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-10);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: min(92vw, 420px);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--ink-800);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  box-shadow: var(--lift);
+  transform: translate3d(-50%, 0, 0);
+  animation: toastIn var(--t-3) var(--ease) both;
+}
+
+.toast[hidden] { display: none; }
+.toast-msg { flex: 1 1 auto; }
+
+.toast-action {
+  flex: 0 0 auto;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-1);
+  padding: 4px var(--s-2);
+  cursor: pointer;
+  transition: background var(--t-1) var(--ease);
+}
+.toast-action:hover { background: var(--accent-soft); }
+
+.toast-ok { border-color: var(--accent-line); }
+.toast-err { border-color: rgba(196, 97, 78, 0.4); }
+
+/* ============================================================
+   14. 页脚
+   ============================================================ */
+
+.appfoot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  row-gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-6);
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.appfoot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color var(--t-2) var(--ease);
+}
+.appfoot a:hover { color: var(--text); }
+
+.foot-storage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.foot-storage.is-warn { color: var(--clay); }
+
+/* ============================================================
+   15. 关键帧
+   ============================================================ */
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate3d(-50%, 10px, 0); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes toastInNarrow {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ============================================================
+   16. 响应式
+   ============================================================ */
+
+@media (max-width: 1100px) {
+  .tagline { display: none; }
+}
+
+@media (max-width: 900px) {
+  .view-make {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(200px, 34vh) 1fr;
+  }
+  .panel-input { border-right: none; border-bottom: 1px solid var(--line); }
+  .masthead { padding: 0 var(--s-4); }
+  .panel-head, .input-meta, .generate-row, .error-slot,
+  .deck-stats, .lib-toolbar, .review-head { padding-left: var(--s-4); padding-right: var(--s-4); }
+  .deck { padding: var(--s-4) var(--s-4) var(--s-12); }
+  .appfoot { padding: 0 var(--s-4); }
+}
+
+@media (max-width: 640px) {
+  :root { --tap: 44px; }
+
+  /* 顶栏改为两行：标题一行，导航一行通栏 */
+  .masthead {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    gap: var(--s-3);
+    padding: var(--s-3) var(--s-4);
+  }
+  .masthead-row { padding: 0; }
+  .tabs { width: 100%; }
+  .tab { flex: 1 1 0; justify-content: center; height: 34px; }
+
+  .btn-ghost, .btn-ghost.btn-sm { height: var(--tap); }
+  .btn-sm { height: 34px; padding: 0 var(--s-3); }
+
+  .generate-row { flex-wrap: wrap; }
+  .generate-hint { flex: 1 1 100%; margin-left: 0; text-align: left; }
+
+  .panel-head {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    padding-top: var(--s-2);
+    padding-bottom: var(--s-2);
+  }
+  .panel-actions, .export-group { width: 100%; justify-content: flex-start; }
+
+  .grade-row { grid-template-columns: 1fr; }
+  .review-done-grid { grid-template-columns: repeat(2, 1fr); }
+  .review-done { margin: var(--s-10) auto; }
+
+  .card { padding: var(--s-4); }
+  .empty-state { padding: var(--s-10) var(--s-4); }
+
+  .appfoot { height: auto; padding: var(--s-2) var(--s-4); }
+  .appfoot .dot { display: none; }
+  /* 窄屏页脚只留可点的东西，长文案在这里是噪音 */
+  .appfoot .foot-quiet { display: none; }
+
+  .toast {
+    left: var(--s-4);
+    right: var(--s-4);
+    bottom: var(--s-8);
+    transform: none;
+    max-width: none;
+    animation-name: toastInNarrow;
+  }
+}
+
+@supports (padding: max(0px)) {
+  .appfoot { padding-bottom: max(0px, env(safe-area-inset-bottom)); }
+}
+
+/* ============================================================
+   17. 降级
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .card,
+  .panel-view:not([hidden]),
+  .review-back,
+  .toast,
+  .quality-body,
+  .review-done,
+  .lib-source-text,
+  .card-editor,
+  .error-slot {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .btn:active:not(:disabled),
+  .grade-btn:active { transform: none !important; }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: rgba(255, 255, 255, 0.28);
+    --line-2: rgba(255, 255, 255, 0.4);
+    --text-2: rgba(240, 239, 236, 0.86);
+    --text-3: rgba(240, 239, 236, 0.72);
+  }
+  .card { border-color: var(--line-2); }
+}
+
+@media print {
+  .masthead, .panel-input, .panel-head, .appfoot, .toast,
+  .lib-toolbar, .quality, .tabs, .empty-state { display: none !important; }
+
+  body, html { overflow: visible; height: auto; background: #fff; color: #000; }
+  body::before { display: none; }
+  .app { height: auto; display: block; }
+  .workspace { display: block; }
+  .deck { overflow: visible; padding: 0; }
+  .card {
+    background: #fff;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    animation: none;
+  }
+  .field-body, .field-core .field-body { color: #111; }
+  .field-label, .card-foot { color: #555; }
+}
